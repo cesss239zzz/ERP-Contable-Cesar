@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar Empresa · SistemaContable ERP</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.css}">
+    <style>
+        body { background-color: #f0f4f8; min-height: 100vh; }
+
+        .top-navbar {
+            background: linear-gradient(90deg, #0d1b4b 0%, #1a3a7c 100%);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+        }
+
+        .page-hero {
+            background: linear-gradient(135deg, #0d1b4b 0%, #1565c0 100%);
+            color: white;
+            padding: 3rem 1rem 5rem;
+            text-align: center;
+        }
+        .page-hero h2 { font-weight: 700; font-size: 1.8rem; }
+
+        .cards-section { margin-top: -3rem; }
+
+        .empresa-card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            height: 100%;
+        }
+        .empresa-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        }
+        .empresa-card .card-body { padding: 1.75rem; }
+        .empresa-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #1565c0, #0d47a1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .nueva-card {
+            border: 2px dashed #b0bec5 !important;
+            background: transparent;
+            box-shadow: none;
+        }
+        .nueva-card:hover {
+            border-color: #1565c0 !important;
+            box-shadow: 0 8px 25px rgba(21,101,192,0.15);
+        }
+        .badge-moneda { font-size: 0.72rem; letter-spacing: 0.5px; }
+        .btn-ingresar {
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar top-navbar px-3 px-md-4">
+    <a class="navbar-brand text-white fw-bold" th:href="@{/seleccionar-empresa}">
+        <i class="bi bi-building-fill me-2"></i>SistemaContable ERP
+    </a>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-white-50 small d-none d-md-inline">
+            <i class="bi bi-person-circle me-1"></i>
+            <span sec:authentication="name" th:text="${username}">usuario</span>
+        </span>
+        <form th:action="@{/logout}" method="post" class="mb-0">
+            <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                <i class="bi bi-box-arrow-right me-1"></i>Salir
+            </button>
+        </form>
+    </div>
+</nav>
+
+<!-- Hero -->
+<div class="page-hero">
+    <i class="bi bi-grid-3x3-gap-fill fs-1 mb-3 d-block opacity-75"></i>
+    <h2>Selecciona una Empresa</h2>
+    <p class="text-white-50 mb-0">Toda la contabilidad se filtrará automáticamente por la empresa activa.</p>
+</div>
+
+<!-- Cards -->
+<div class="container cards-section pb-5">
+
+    <!-- Mensajes -->
+    <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMsg}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${successMsg}" class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMsg}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Card por cada empresa -->
+        <div class="col-12 col-sm-6 col-lg-4" th:each="empresa : ${empresas}">
+            <div class="card empresa-card">
+                <div class="card-body d-flex flex-column">
+                    <div class="empresa-icon">
+                        <i class="bi bi-building text-white fs-4"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1" th:text="${empresa.nombre}">Nombre Empresa</h5>
+                    <p class="text-muted small mb-0" th:text="${empresa.rtn != null ? 'RTN: ' + empresa.rtn : 'Sin RTN'}">RTN</p>
+                    <p class="text-muted small mb-3" th:text="${empresa.direccion != null ? empresa.direccion : ''}">Dirección</p>
+                    <div class="d-flex align-items-center justify-content-between mt-auto">
+                        <span class="badge bg-primary bg-opacity-10 text-primary badge-moneda">
+                            <i class="bi bi-currency-exchange me-1"></i>
+                            <span th:text="${empresa.moneda}">HNL</span>
+                        </span>
+                        <form th:action="@{/seleccionar-empresa}" method="post">
+                            <input type="hidden" name="empresaId" th:value="${empresa.id}">
+                            <button type="submit" class="btn btn-primary btn-sm btn-ingresar">
+                                <i class="bi bi-arrow-right-circle-fill me-1"></i>Ingresar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card: Nueva Empresa (solo ADMIN) -->
+        <div class="col-12 col-sm-6 col-lg-4" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/empresas/nueva}" class="text-decoration-none">
+                <div class="card empresa-card nueva-card h-100">
+                    <div class="card-body d-flex flex-column align-items-center justify-content-center text-center py-4">
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mb-3"
+                             style="width:56px;height:56px;">
+                            <i class="bi bi-plus-lg fs-4 text-secondary"></i>
+                        </div>
+                        <h6 class="fw-semibold text-secondary mb-1">Nueva Empresa</h6>
+                        <p class="text-muted small mb-0">Registrar una nueva empresa en el sistema</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Sin empresas -->
+        <div th:if="${#lists.isEmpty(empresas)}" class="col-12">
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-building-x fs-1 d-block mb-3 opacity-50"></i>
+                <p class="mb-0">No tienes empresas asignadas.</p>
+                <p class="small">Crea tu primera empresa con el botón de arriba.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libro Diario · SistemaContable ERP</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.css}">
+    <style>
+        body { background:#f0f4f8; }
+        .top-navbar { background:linear-gradient(90deg,#0d1b4b,#1a3a7c); box-shadow:0 2px 12px rgba(0,0,0,.2); }
+        .empresa-badge { background:rgba(255,255,255,0.15); border-radius:20px; padding:4px 14px; font-size:.82rem; }
+        .num-partida { font-family:monospace; font-weight:700; color:#1a3a7c; font-size:.9rem; }
+        .table>thead>tr>th { font-size:.76rem; text-transform:uppercase; letter-spacing:.06em; }
+        .det-row td { font-size:.83rem; background:#f8fbff; }
+        .encabezado-partida td { background:#1a3a7c !important; color:#fff; font-weight:600; font-size:.82rem; }
+        .total-partida td { background:#ebf4ff; font-weight:700; font-size:.82rem; }
+
+        /* ── PRINT ── */
+        @media print {
+            .no-print { display:none !important; }
+            body { background:white !important; font-size:10pt; }
+            .card { box-shadow:none !important; border:none !important; }
+            .encabezado-reporte { text-align:center; margin-bottom:1rem; }
+            table { border-collapse:collapse !important; font-size:9pt; }
+            th, td { border:1px solid #666 !important; padding:3px 6px !important; }
+            @page { size:A4 landscape; margin:1.5cm; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar top-navbar px-3 px-md-4 mb-0 no-print">
+    <a class="navbar-brand text-white fw-bold" th:href="@{/dashboard}">
+        <i class="bi bi-building-fill me-2"></i>SistemaContable ERP
+    </a>
+    <div class="d-flex align-items-center gap-3">
+        <span class="empresa-badge text-white d-none d-md-inline" th:text="${empresaNombre}"></span>
+        <a th:href="@{/reportes}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Reportes
+        </a>
+        <form th:action="@{/logout}" method="post" class="mb-0">
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                <i class="bi bi-box-arrow-right me-1"></i>Salir
+            </button>
+        </form>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+
+    <!-- Filtros -->
+    <div class="card shadow-sm border-0 mb-4 no-print">
+        <div class="card-body">
+            <form th:action="@{/reportes/libro-diario}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Fecha Inicial</label>
+                    <input type="date" name="inicio" class="form-control" th:value="${inicio}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Fecha Final</label>
+                    <input type="date" name="fin" class="form-control" th:value="${fin}">
+                </div>
+                <div class="col-md-6 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                        <i class="bi bi-printer me-1"></i>Imprimir
+                    </button>
+                    <a th:href="@{/reportes/exportar/libro-diario(inicio=${inicio},fin=${fin})}"
+                       class="btn btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Encabezado institucional (visible en pantalla y en impresión) -->
+    <div class="encabezado-reporte text-center mb-4">
+        <h5 class="fw-bold mb-0" th:text="${empresaNombre}">Empresa</h5>
+        <div class="text-muted small" th:if="${empresaRtn != null}" th:text="'RTN: ' + ${empresaRtn}"></div>
+        <h6 class="mt-1 fw-bold">LIBRO DIARIO</h6>
+        <div class="small">
+            Del <span th:text="${#temporals.format(inicio, 'dd/MM/yyyy')}"></span>
+            al  <span th:text="${#temporals.format(fin,    'dd/MM/yyyy')}"></span>
+            &nbsp;·&nbsp; <span th:text="${empresaMoneda}"></span>
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width:110px">N° Póliza</th>
+                            <th style="width:90px">Fecha</th>
+                            <th style="width:90px">Referencia</th>
+                            <th style="width:100px">Tipo</th>
+                            <th>Glosa / Cuenta</th>
+                            <th style="width:130px" class="text-end">DEBE</th>
+                            <th style="width:130px" class="text-end">HABER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <th:block th:each="p : ${partidas}">
+                            <!-- Encabezado de la póliza -->
+                            <tr class="encabezado-partida">
+                                <td><span class="num-partida text-white"
+                                          th:text="${p.numeroPartida != null ? p.numeroPartida : '#'+p.numero}"></span></td>
+                                <td th:text="${#temporals.format(p.fecha, 'dd/MM/yy')}"></td>
+                                <td th:text="${p.referencia != null ? p.referencia : '—'}"></td>
+                                <td th:text="${p.tipoPoliza != null ? p.tipoPoliza.etiqueta : '—'}"></td>
+                                <td colspan="3" th:text="${p.descripcion}"></td>
+                            </tr>
+                            <!-- Detalle -->
+                            <tr class="det-row" th:each="d : ${p.detalles}">
+                                <td colspan="4"></td>
+                                <td>
+                                    <span class="font-monospace fw-semibold small"
+                                          th:text="${d.codigoCuenta}"></span>
+                                    &nbsp;–&nbsp;
+                                    <span th:text="${d.nombreCuenta}"></span>
+                                    <span th:if="${d.descripcion != null and !#strings.isEmpty(d.descripcion)}"
+                                          class="text-muted"> | <span th:text="${d.descripcion}"></span></span>
+                                </td>
+                                <td class="text-end font-monospace"
+                                    th:text="${d.debe != null and d.debe.signum() > 0 ?
+                                               #numbers.formatDecimal(d.debe, 1, 'COMMA', 2, 'POINT') : ''}"></td>
+                                <td class="text-end font-monospace"
+                                    th:text="${d.haber != null and d.haber.signum() > 0 ?
+                                               #numbers.formatDecimal(d.haber, 1, 'COMMA', 2, 'POINT') : ''}"></td>
+                            </tr>
+                        </th:block>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(partidas)}" class="text-center py-5 text-muted">
+        <i class="bi bi-journal-x" style="font-size:2.5rem"></i>
+        <p class="mt-3">No hay pólizas en el período seleccionado.</p>
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estado de Resultados · SistemaContable ERP</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.css}">
+    <style>
+        body { background:#f0f4f8; }
+        .top-navbar { background:linear-gradient(90deg,#0d1b4b,#1a3a7c); box-shadow:0 2px 12px rgba(0,0,0,.2); }
+        .empresa-badge { background:rgba(255,255,255,0.15); border-radius:20px; padding:4px 14px; font-size:.82rem; }
+
+        /* Estado de Resultados */
+        .er-seccion { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em;
+                      font-weight:700; color:#fff; padding:6px 12px; border-radius:4px 4px 0 0; }
+        .er-ingreso  { background:#1b5e20; }
+        .er-costo    { background:#bf360c; }
+        .er-gasto    { background:#e65100; }
+        .er-resultado { background:#0d1b4b; }
+
+        .er-tabla { width:100%; border-collapse:collapse; margin-bottom:1.5rem; }
+        .er-tabla td { padding:5px 12px; font-size:.9rem; border-bottom:1px solid #e9ecef; }
+        .er-tabla .cuenta  { color:#333; }
+        .er-tabla .monto   { text-align:right; font-family:monospace; white-space:nowrap; }
+        .er-tabla .subtotal td { font-weight:700; border-top:2px solid #ccc; background:#f8f9fa; }
+        .er-tabla .resultado-pos td { font-weight:800; font-size:1rem; color:#1b5e20; border-top:3px solid #1b5e20; background:#e8f5e9; }
+        .er-tabla .resultado-neg td { font-weight:800; font-size:1rem; color:#b71c1c; border-top:3px solid #b71c1c; background:#ffebee; }
+
+        @media print {
+            .no-print { display:none !important; }
+            body { background:white !important; font-size:10pt; }
+            .card { box-shadow:none !important; border:none !important; }
+            .er-tabla td { font-size:9.5pt; }
+            @page { size:A4 portrait; margin:2cm; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar top-navbar px-3 px-md-4 mb-0 no-print">
+    <a class="navbar-brand text-white fw-bold" th:href="@{/dashboard}">
+        <i class="bi bi-building-fill me-2"></i>SistemaContable ERP
+    </a>
+    <div class="d-flex align-items-center gap-3">
+        <span class="empresa-badge text-white d-none d-md-inline" th:text="${empresaNombre}"></span>
+        <a th:href="@{/reportes}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Reportes
+        </a>
+        <form th:action="@{/logout}" method="post" class="mb-0">
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                <i class="bi bi-box-arrow-right me-1"></i>Salir
+            </button>
+        </form>
+    </div>
+</nav>
+
+<div class="container py-4" style="max-width:760px">
+
+    <!-- Filtros -->
+    <div class="card shadow-sm border-0 mb-4 no-print">
+        <div class="card-body">
+            <form th:action="@{/reportes/estado-resultados}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">Fecha Inicial</label>
+                    <input type="date" name="inicio" class="form-control" th:value="${inicio}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">Fecha Final</label>
+                    <input type="date" name="fin" class="form-control" th:value="${fin}">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4 flex-grow-1">
+                        <i class="bi bi-bar-chart me-1"></i>Generar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                        <i class="bi bi-printer"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Reporte ── -->
+    <div class="card shadow-sm border-0 px-4 py-4">
+
+        <!-- Encabezado institucional -->
+        <div class="text-center mb-4 pb-3" style="border-bottom:2px solid #1a3a7c">
+            <h5 class="fw-bold mb-0" th:text="${empresaNombre}"></h5>
+            <div class="text-muted small" th:if="${empresaRtn != null}" th:text="'RTN: ' + ${empresaRtn}"></div>
+            <h5 class="mt-2 fw-bold text-primary">ESTADO DE RESULTADOS</h5>
+            <div class="small text-muted">
+                Del <strong th:text="${#temporals.format(er.fechaInicio, 'dd/MM/yyyy')}"></strong>
+                al  <strong th:text="${#temporals.format(er.fechaFin,    'dd/MM/yyyy')}"></strong>
+            </div>
+        </div>
+
+        <!-- ── INGRESOS ── -->
+        <div class="er-seccion er-ingreso mb-0">
+            <i class="bi bi-arrow-up-circle me-1"></i>INGRESOS
+        </div>
+        <table class="er-tabla">
+            <tbody>
+                <tr th:each="f : ${er.detalleIngresos}" th:if="${f.saldoAcreedor.signum() != 0}">
+                    <td class="cuenta" th:text="${f.nombre}"></td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(f.saldoAcreedor, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(er.detalleIngresos)}">
+                    <td colspan="2" class="text-muted small fst-italic">Sin ingresos en el período</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="subtotal">
+                    <td>TOTAL INGRESOS</td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(er.totalIngresos, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ── COSTO DE VENTAS ── -->
+        <div class="er-seccion er-costo mb-0">
+            <i class="bi bi-box-seam me-1"></i>COSTO DE VENTAS
+        </div>
+        <table class="er-tabla">
+            <tbody>
+                <tr th:each="f : ${er.detalleCostos}">
+                    <td class="cuenta" th:text="${f.nombre}"></td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(f.saldoDeudor, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(er.detalleCostos)}">
+                    <td colspan="2" class="text-muted small fst-italic">Sin costos en el período</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="subtotal">
+                    <td>TOTAL COSTOS</td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(er.totalCostos, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ── UTILIDAD BRUTA ── -->
+        <table class="er-tabla">
+            <tr th:classappend="${er.utilidadBruta.signum() >= 0} ? 'resultado-pos' : 'resultado-neg'">
+                <td>UTILIDAD BRUTA</td>
+                <td class="monto"
+                    th:text="${#numbers.formatDecimal(er.utilidadBruta, 1, 'COMMA', 2, 'POINT')}"></td>
+            </tr>
+        </table>
+
+        <!-- ── GASTOS DE OPERACIÓN ── -->
+        <div class="er-seccion er-gasto mb-0">
+            <i class="bi bi-receipt me-1"></i>GASTOS DE OPERACIÓN
+        </div>
+        <table class="er-tabla">
+            <tbody>
+                <tr th:each="f : ${er.detalleGastos}">
+                    <td class="cuenta" th:text="${f.nombre}"></td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(f.saldoDeudor, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(er.detalleGastos)}">
+                    <td colspan="2" class="text-muted small fst-italic">Sin gastos en el período</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="subtotal">
+                    <td>TOTAL GASTOS</td>
+                    <td class="monto"
+                        th:text="${#numbers.formatDecimal(er.totalGastos, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ── UTILIDAD NETA ── -->
+        <div class="er-seccion er-resultado mb-0">
+            <i class="bi bi-graph-up-arrow me-1"></i>RESULTADO DEL PERÍODO
+        </div>
+        <table class="er-tabla">
+            <tr th:classappend="${er.utilidadNeta.signum() >= 0} ? 'resultado-pos' : 'resultado-neg'">
+                <td th:text="${er.utilidadNeta.signum() >= 0} ? 'UTILIDAD NETA DEL PERÍODO' : 'PÉRDIDA NETA DEL PERÍODO'"></td>
+                <td class="monto"
+                    th:text="${#numbers.formatDecimal(er.utilidadNeta, 1, 'COMMA', 2, 'POINT')}"></td>
+            </tr>
+        </table>
+
+        <!-- Firma -->
+        <div class="mt-5 pt-4 no-print" style="border-top:1px dashed #ccc">
+            <p class="text-muted small text-center mb-0">
+                <span th:text="${empresaNombre}"></span>
+                &nbsp;·&nbsp; SistemaContable ERP
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

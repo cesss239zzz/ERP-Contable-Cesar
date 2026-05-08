@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Administrador · SistemaContable</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.css}">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 55%, #388e3c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card { border: none; border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.4); }
+        .btn-register { background: linear-gradient(135deg, #2e7d32, #1b5e20); border: none; border-radius: 10px; padding: 0.75rem; font-weight: 600; }
+        .form-control:focus { border-color: #2e7d32; box-shadow: 0 0 0 0.2rem rgba(46,125,50,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="w-100" style="max-width: 440px; padding: 1rem; margin: auto;">
+    <div class="card p-4 p-sm-5">
+
+        <div class="text-center mb-4">
+            <div class="rounded-3 d-inline-flex align-items-center justify-content-center mb-2"
+                 style="width:64px;height:64px;background:linear-gradient(135deg,#2e7d32,#1b5e20)">
+                <i class="bi bi-person-plus-fill text-white fs-4"></i>
+            </div>
+            <h5 class="fw-bold mb-0">Crear Administrador</h5>
+            <p class="text-muted small">Solo disponible en el primer acceso al sistema</p>
+        </div>
+
+        <div th:if="${errorMsg}" class="alert alert-danger py-2 small">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            <span th:text="${errorMsg}"></span>
+        </div>
+
+        <form th:action="@{/registro}" method="post">
+
+            <div class="form-floating mb-3">
+                <input type="text" id="username" name="username" class="form-control"
+                       placeholder="Usuario" required minlength="4" maxlength="50" autofocus>
+                <label for="username"><i class="bi bi-person me-1"></i>Usuario</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="email" id="email" name="email" class="form-control"
+                       placeholder="Correo" required maxlength="100">
+                <label for="email"><i class="bi bi-envelope me-1"></i>Correo electrónico</label>
+            </div>
+
+            <div class="form-floating mb-4">
+                <input type="password" id="password" name="password" class="form-control"
+                       placeholder="Contraseña" required minlength="6">
+                <label for="password"><i class="bi bi-lock me-1"></i>Contraseña (mín. 6 caracteres)</label>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-register w-100 text-white">
+                <i class="bi bi-check2-circle me-2"></i>Crear cuenta y entrar
+            </button>
+        </form>
+
+        <div class="text-center mt-3">
+            <a th:href="@{/login}" class="small text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i>Volver al inicio de sesión
+            </a>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
